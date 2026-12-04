@@ -1,0 +1,245 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Security Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function userRootExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // Validation Blueprint: UserAccount
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'activeProfileId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'photoUrl', 'activeProfileId', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.ownerId.size() <= 128
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 512))
+        && data.activeProfileId is string
+        && data.activeProfileId.size() >= 1
+        && data.activeProfileId.size() <= 64
+        && data.activeProfileId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: CompanionPreferences
+    function isValidCompanionPreferences(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'dragSpeed', 'deadZonePx', 'scrollSpeed', 'dialSensitivity',
+          'holdThresholdMs', 'hapticsEnabled', 'audioClicksEnabled', 'highContrast',
+          'reducedMotion', 'reducedTransparency', 'biometricEnabled', 'pinHash',
+          'autoLockMinutes', 'autoFocusSwitch', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'dragSpeed', 'deadZonePx', 'scrollSpeed', 'pointerAcceleration', 'dialSensitivity',
+          'holdThresholdMs', 'hapticsEnabled', 'audioClicksEnabled', 'highContrast',
+          'reducedMotion', 'reducedTransparency', 'biometricEnabled', 'pinHash',
+          'autoLockMinutes', 'autoFocusSwitch', 'multiFingerGestures', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.ownerId.size() <= 128
+        && data.dragSpeed is number && data.dragSpeed >= 0.2 && data.dragSpeed <= 4.0
+        && data.deadZonePx is number && data.deadZonePx >= 0 && data.deadZonePx <= 40
+        && data.scrollSpeed is number && data.scrollSpeed >= 0.2 && data.scrollSpeed <= 4.0
+        && (!('pointerAcceleration' in data) || data.pointerAcceleration is bool)
+        && data.dialSensitivity is number && data.dialSensitivity >= 0.2 && data.dialSensitivity <= 4.0
+        && data.holdThresholdMs is number && data.holdThresholdMs >= 200 && data.holdThresholdMs <= 1200
+        && data.hapticsEnabled is bool
+        && data.audioClicksEnabled is bool
+        && data.highContrast is bool
+        && data.reducedMotion is bool
+        && data.reducedTransparency is bool
+        && data.biometricEnabled is bool
+        && data.pinHash is string && data.pinHash.size() <= 128
+        && data.autoLockMinutes is number && data.autoLockMinutes >= 0 && data.autoLockMinutes <= 60
+        && data.autoFocusSwitch is bool
+        && (!('multiFingerGestures' in data) || (data.multiFingerGestures is list && data.multiFingerGestures.size() >= 1 && data.multiFingerGestures.size() <= 12 && data.multiFingerGestures[0] is map))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: KeypadProfile
+    function isValidKeypadProfile(data, userId, profileId) {
+      return data.keys().hasAll([
+          'ownerId', 'profileId', 'name', 'appId', 'appName',
+          'autoSwitchAlias', 'locked', 'pages', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'profileId', 'name', 'appId', 'appName',
+          'autoSwitchAlias', 'locked', 'pages', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.ownerId.size() <= 128
+        && data.profileId is string
+        && data.profileId == profileId
+        && data.profileId.size() >= 1
+        && data.profileId.size() <= 64
+        && data.profileId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.appId is string && data.appId.size() >= 1 && data.appId.size() <= 64 && data.appId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 80
+        && data.autoSwitchAlias is string && data.autoSwitchAlias.size() <= 80
+        && data.locked is bool
+        && data.pages is list && data.pages.size() >= 1 && data.pages.size() <= 15 && data.pages[0] is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: BackupSnapshot
+    function isValidBackupSnapshot(data, userId, backupId) {
+      return data.keys().hasAll([
+          'ownerId', 'backupId', 'label', 'workstationName',
+          'profileCount', 'profiles', 'preferences', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'backupId', 'label', 'workstationName',
+          'profileCount', 'profiles', 'preferences', 'createdAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.ownerId.size() <= 128
+        && data.backupId is string
+        && data.backupId == backupId
+        && data.backupId.size() >= 1
+        && data.backupId.size() <= 64
+        && data.backupId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 100
+        && data.workstationName is string && data.workstationName.size() >= 1 && data.workstationName.size() <= 80
+        && data.profileCount is number && data.profileCount >= 0 && data.profileCount <= 50
+        && data.profiles is list && data.profiles.size() <= 25 && (data.profiles.size() == 0 || data.profiles[0] is map)
+        && data.preferences is map
+        && data.createdAt is timestamp;
+    }
+
+    // User Account Document
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'activeProfileId', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['activeProfileId', 'updatedAt'])
+        );
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Companion Preferences Subcollection
+      match /settings/{settingId} {
+        allow get: if isOwner(userId) && isValidId(userId) && settingId == 'preferences' && userRootExists(userId);
+        allow list: if false;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && settingId == 'preferences'
+          && isValidCompanionPreferences(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && userRootExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && settingId == 'preferences'
+          && isValidCompanionPreferences(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'dragSpeed', 'deadZonePx', 'scrollSpeed', 'pointerAcceleration', 'dialSensitivity',
+            'holdThresholdMs', 'hapticsEnabled', 'audioClicksEnabled', 'highContrast',
+            'reducedMotion', 'reducedTransparency', 'biometricEnabled', 'pinHash',
+            'autoLockMinutes', 'autoFocusSwitch', 'multiFingerGestures', 'updatedAt'
+          ])
+          && userRootExists(userId);
+        allow delete: if isOwner(userId) && isValidId(userId) && settingId == 'preferences';
+      }
+
+      // Application-Specific Keypad Profiles Subcollection
+      match /profiles/{profileId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(profileId) && userRootExists(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(profileId)
+          && isValidKeypadProfile(incoming(), userId, profileId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && userRootExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(profileId)
+          && isValidKeypadProfile(incoming(), userId, profileId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().profileId == existing().profileId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'appId', 'appName', 'autoSwitchAlias', 'locked', 'pages', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['pages', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['locked', 'updatedAt'])
+          )
+          && userRootExists(userId);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(profileId);
+      }
+
+      // Immutable Cloud Backup Snapshots Subcollection
+      match /backups/{backupId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(backupId) && userRootExists(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(backupId)
+          && isValidBackupSnapshot(incoming(), userId, backupId)
+          && incoming().createdAt == request.time
+          && userRootExists(userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(backupId);
+      }
+    }
+  }
+}

@@ -1,0 +1,256 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Authenticated NEXUS workspace owner metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "activeProfileId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "displayName", "activeProfileId", "createdAt", "updatedAt"]
+    },
+    "CompanionPreferences": {
+      "title": "CompanionPreferences",
+      "description": "Touchpad sensitivity, MX dial calibration, haptics, accessibility, and companion lock settings.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dragSpeed": {
+          "type": "number"
+        },
+        "deadZonePx": {
+          "type": "number"
+        },
+        "scrollSpeed": {
+          "type": "number"
+        },
+        "pointerAcceleration": {
+          "type": "boolean"
+        },
+        "dialSensitivity": {
+          "type": "number"
+        },
+        "holdThresholdMs": {
+          "type": "number"
+        },
+        "hapticsEnabled": {
+          "type": "boolean"
+        },
+        "audioClicksEnabled": {
+          "type": "boolean"
+        },
+        "highContrast": {
+          "type": "boolean"
+        },
+        "reducedMotion": {
+          "type": "boolean"
+        },
+        "reducedTransparency": {
+          "type": "boolean"
+        },
+        "biometricEnabled": {
+          "type": "boolean"
+        },
+        "pinHash": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "autoLockMinutes": {
+          "type": "number"
+        },
+        "autoFocusSwitch": {
+          "type": "boolean"
+        },
+        "multiFingerGestures": {
+          "type": "array",
+          "description": "Up to 10 global 3-finger and 4-finger touchpad gesture shortcut mappings."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "dragSpeed",
+        "deadZonePx",
+        "scrollSpeed",
+        "dialSensitivity",
+        "holdThresholdMs",
+        "hapticsEnabled",
+        "audioClicksEnabled",
+        "highContrast",
+        "reducedMotion",
+        "reducedTransparency",
+        "biometricEnabled",
+        "pinHash",
+        "autoLockMinutes",
+        "autoFocusSwitch",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "KeypadProfile": {
+      "title": "KeypadProfile",
+      "description": "Application-specific 3x3 keypad profile containing up to 15 pages.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "profileId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "appId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "appName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "autoSwitchAlias": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "pages": {
+          "type": "array",
+          "description": "Up to 15 keypad pages, each containing 9 key bindings."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "profileId",
+        "name",
+        "appId",
+        "appName",
+        "autoSwitchAlias",
+        "locked",
+        "pages",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BackupSnapshot": {
+      "title": "BackupSnapshot",
+      "description": "Point-in-time cloud backup snapshot for restoring profiles and settings across workstations.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "backupId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "workstationName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "profileCount": {
+          "type": "number"
+        },
+        "profiles": {
+          "type": "array",
+          "description": "Serialized list of up to 25 keypad profiles."
+        },
+        "preferences": {
+          "type": "object",
+          "description": "Snapshot of companion preferences."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "backupId",
+        "label",
+        "workstationName",
+        "profileCount",
+        "profiles",
+        "preferences",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Root document for each authenticated NEXUS user."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/CompanionPreferences" },
+      "description": "User-owned companion calibration, haptics, accessibility, and lock settings."
+    },
+    "/users/{userId}/profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/KeypadProfile" },
+      "description": "User-owned application-specific 3x3 keypad profiles."
+    },
+    "/users/{userId}/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/BackupSnapshot" },
+      "description": "User-owned timestamped cloud backup snapshots for cross-workstation restoration."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "NEXUS",
+  "description": "Developer Control Surface — Programmable 3×3 touch keypad, precision touchpad, MX rotary dial, and real-time Windows workstation companion.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
